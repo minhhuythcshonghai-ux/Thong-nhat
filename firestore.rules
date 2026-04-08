@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: teachers
+    // Fields: name (string), subject (string), photoUrl (string), bio (string), email (string)
+    //
+    // Collection: schedules
+    // Fields: title (string), date (timestamp), content (string), type (string: weekly, monthly, event)
+    //
+    // Collection: news
+    // Fields: title (string), content (string), imageUrl (string), videoUrl (string), date (timestamp), category (string)
+    //
+    // Collection: documents
+    // Fields: title (string), description (string), fileUrl (string), fileType (string), category (string), uploadedAt (timestamp)
+    //
+    // Collection: users
+    // Fields: uid (string), email (string), role (string: admin, user)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Global admin check based on email (no Firestore get)
+    function isGlobalAdmin() {
+      return isAuthenticated() && 
+             request.auth.token.email == "minhhuythcshonghai@gmail.com" && 
+             request.auth.token.email_verified == true;
+    }
+
+    // Database admin check (performs a get)
+    function isDbAdmin() {
+      return isAuthenticated() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Combined admin check
+    function isAdmin() {
+      return isGlobalAdmin() || isDbAdmin();
+    }
+
+    function isValidTeacher(data) {
+      return data.keys().hasAll(['name', 'subject']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.subject is string && data.subject.size() > 0;
+    }
+
+    function isValidSchedule(data) {
+      return data.keys().hasAll(['title', 'date', 'type']) &&
+             data.title is string && data.title.size() > 0 &&
+             data.date is timestamp &&
+             data.type in ['weekly', 'monthly', 'event'] &&
+             (!('performer' in data) || data.performer is string) &&
+             (!('fileUrl' in data) || data.fileUrl is string) &&
+             (!('fileType' in data) || data.fileType is string);
+    }
+
+    function isValidNews(data) {
+      return data.keys().hasAll(['title', 'content', 'date']) &&
+             data.title is string && data.title.size() > 0 &&
+             data.content is string &&
+             data.date is timestamp;
+    }
+
+    function isValidDocument(data) {
+      return data.keys().hasAll(['title', 'fileUrl', 'uploadedAt']) &&
+             data.title is string && data.title.size() > 0 &&
+             data.fileUrl is string &&
+             data.uploadedAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid == request.auth.uid &&
+             data.email == request.auth.token.email &&
+             data.role in ['admin', 'user'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Use isGlobalAdmin instead of isAdmin to avoid recursion
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isGlobalAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == userId && isValidUser(request.resource.data);
+      allow update: if isGlobalAdmin() || isDbAdmin();
+    }
+
+    match /teachers/{teacherId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidTeacher(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /schedules/{scheduleId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidSchedule(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /news/{newsId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidNews(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /documents/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidDocument(request.resource.data);
+      allow delete: if isAdmin();
+    }
+  }
+}

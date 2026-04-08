@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Information about a teacher at the school",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the teacher" },
+        "subject": { "type": "string", "description": "Subject taught by the teacher" },
+        "photoUrl": { "type": "string", "format": "uri", "description": "URL to the teacher's profile photo" },
+        "bio": { "type": "string", "description": "Brief biography or description" },
+        "email": { "type": "string", "format": "email", "description": "Contact email" }
+      },
+      "required": ["name", "subject"]
+    },
+    "Schedule": {
+      "title": "Schedule",
+      "description": "Work schedule or school events",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Title of the schedule entry" },
+        "date": { "type": "string", "format": "date-time", "description": "Date of the event" },
+        "content": { "type": "string", "description": "Detailed description of the schedule" },
+        "type": { "type": "string", "enum": ["weekly", "monthly", "event"], "description": "Type of schedule" },
+        "performer": { "type": "string", "description": "Person or group performing the task" },
+        "fileUrl": { "type": "string", "format": "uri", "description": "URL to the attached Word file" },
+        "fileType": { "type": "string", "description": "MIME type of the file" }
+      },
+      "required": ["title", "date", "type"]
+    },
+    "News": {
+      "title": "News",
+      "description": "School notifications and news articles",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Headline of the news" },
+        "content": { "type": "string", "description": "Body text of the news" },
+        "imageUrl": { "type": "string", "format": "uri", "description": "Main image for the news article" },
+        "videoUrl": { "type": "string", "format": "uri", "description": "Optional video URL" },
+        "date": { "type": "string", "format": "date-time", "description": "Publication date" },
+        "category": { "type": "string", "description": "Category (e.g., Announcement, Event, Achievement)" }
+      },
+      "required": ["title", "content", "date"]
+    },
+    "Document": {
+      "title": "Document",
+      "description": "School documents, templates, and files",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Title of the document" },
+        "description": { "type": "string", "description": "Brief description of the file" },
+        "fileUrl": { "type": "string", "format": "uri", "description": "URL to the uploaded file" },
+        "fileType": { "type": "string", "description": "MIME type or extension" },
+        "category": { "type": "string", "description": "Category (e.g., Template, Policy, Form)" },
+        "uploadedAt": { "type": "string", "format": "date-time", "description": "Upload timestamp" }
+      },
+      "required": ["title", "fileUrl", "uploadedAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile and permissions",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email", "description": "User email" },
+        "role": { "type": "string", "enum": ["admin", "user"], "description": "User role" }
+      },
+      "required": ["uid", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/teachers/{teacherId}": {
+      "schema": "Teacher",
+      "description": "Collection of teachers"
+    },
+    "/schedules/{scheduleId}": {
+      "schema": "Schedule",
+      "description": "Collection of school schedules"
+    },
+    "/news/{newsId}": {
+      "schema": "News",
+      "description": "Collection of news and notifications"
+    },
+    "/documents/{docId}": {
+      "schema": "Document",
+      "description": "Collection of school documents and files"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user profiles"
+    }
+  }
+}
